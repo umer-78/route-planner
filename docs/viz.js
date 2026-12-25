@@ -172,7 +172,7 @@ export function stage(host, build, { fov = 38, distance = 12, pitch = 0.2, yaw =
     const tick = (now) => {
       raf = 0;
       if (!seen || document.hidden) return;
-      const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+      const dt = Math.min(0.25, (now - last) / 1000 || 0.016); last = now;
       const quiet = still();
       if (!held && turn) { st.yaw += vyaw; vyaw *= 0.93; }
       const busy = frame?.(quiet ? 0 : now / 1000, dt, st);

@@ -147,7 +147,7 @@ const view = stage($('#city'), ({ THREE, root, colour, label }) => {
       else { const n = at(clamp(Math.round(row), 0, N - 1), clamp(Math.round(col), 0, N - 1)); tip.show(e.clientX, e.clientY, place(n)); }
     },
   };
-}, { distance: phone ? 24 : 26, lift: 0.085, yaw: -0.55, pitch: phone ? 1.05 : 0.86, minPitch: 0.35, maxPitch: 1.5, sway: 0.03, fov: 38 });
+}, { distance: phone ? 27 : 29, lift: phone ? 0.02 : 0.1, yaw: -0.55, pitch: phone ? 1.05 : 0.86, minPitch: 0.35, maxPitch: 1.5, sway: 0.03, fov: 38 });
 
 // ═══ the race ══════════════════════════════════════════════════
 const race = (() => {
