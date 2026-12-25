@@ -22,6 +22,13 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const still = () => calm.matches || document.documentElement.classList.contains('fx-still');
 
+// runs fn(0…1) over a time, eased; at once when motion is off. Returns a stop function.
+export function tween(fn, ms = 400, ease = (t) => 1 - (1 - t) ** 3) {
+  if (still()) { fn(1); return () => {}; }
+  let id, t0; const go = (t) => { t0 ??= t; const u = clamp((t - t0) / ms, 0, 1); fn(ease(u)); if (u < 1) id = requestAnimationFrame(go); };
+  id = requestAnimationFrame(go); return () => cancelAnimationFrame(id);
+}
+
 // ── theme ──────────────────────────────────────────────────────
 let probe;
 export function css(value, alpha) {
@@ -93,7 +100,7 @@ export function lineChart(host, first) {
     const root = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
     for (const v of yt) { const y = Y(v); if (y < P - 1 || y > H - B + 1) continue; root.append(s('line', { x1: L, x2: W - R, y1: y, y2: y, class: 'grid' }), s('text', { x: L - 7, y: y + 3.5, 'text-anchor': 'end' }, fy(v))); }
     const xt = o.x?.ticks || nice(x0, x1, Math.max(2, Math.floor(W / 110))).filter((v) => !o.x?.whole || Number.isInteger(v));
-    for (const v of xt) root.append(s('text', { x: clamp(X(v), L + 4, W - R - 4), y: H - B + 16, 'text-anchor': X(v) < L + 14 ? 'start' : X(v) > W - R - 24 ? 'end' : 'middle' }, fx(v)));
+    for (const v of xt) root.append(s('text', { x: clamp(X(v), L + 4, W - R - 4), y: H - B + 16, 'text-anchor': X(v) < L + 14 ? 'start' : X(v) > W - R - 24 ? 'end' : 'middle' }, (o.x?.tick || fx)(v)));
     if (o.x?.label) root.append(s('text', { x: (L + W - R) / 2, y: H - 4, 'text-anchor': 'middle', class: 'ax' }, o.x.label));
     for (const b of o.bands || []) { const bx = b.x || xs; root.append(s('path', { d: `M${b.hi.map((v, i) => `${X(bx[i]).toFixed(1)},${Y(v).toFixed(1)}`).join('L')}L${b.lo.map((v, i) => `${X(bx[i]).toFixed(1)},${Y(v).toFixed(1)}`).reverse().join('L')}Z`, style: `fill:${b.color};opacity:${b.opacity ?? 0.16}` })); }
     for (const m of o.marks || []) root.append(s('line', { x1: X(m.x), x2: X(m.x), y1: P, y2: H - B, class: 'mark' }), m.name && s('text', { x: X(m.x) + (X(m.x) > W * 0.7 ? -5 : 5), y: P + 9, 'text-anchor': X(m.x) > W * 0.7 ? 'end' : 'start', class: 'ax' }, m.name));
@@ -113,7 +120,7 @@ export function lineChart(host, first) {
   }
   function table() {
     const { xs, fx, fy } = geo || {}, step = Math.max(1, Math.ceil(xs.length / 60));
-    more.replaceChildren(more.firstChild, h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, o.x?.label || ''), o.series.map((q) => h('th', {}, q.name)))), h('tbody', {}, xs.map((v, i) => (i % step ? null : h('tr', {}, h('td', {}, fx(v)), o.series.map((q) => { const j = q.x ? q.x.indexOf(v) : i; return h('td', {}, Number.isFinite(q.y[j]) ? fy(q.y[j]) : ''); }))))))));
+    more.replaceChildren(more.firstChild, h('div', { class: 'scroll', tabIndex: 0, role: 'group', 'aria-label': 'The numbers in this chart' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, o.x?.label || o.x?.name || 'When'), o.series.map((q) => h('th', {}, q.name)))), h('tbody', {}, xs.map((v, i) => (i % step ? null : h('tr', {}, h('td', {}, fx(v)), o.series.map((q) => { const j = q.x ? q.x.indexOf(v) : i; return h('td', {}, Number.isFinite(q.y[j]) ? fy(q.y[j]) : ''); }))))))));
   }
   more.addEventListener('toggle', () => { if (more.open && geo) table(); });
   function point(i, cx, cy) {
@@ -145,6 +152,7 @@ export function lineChart(host, first) {
 let three;
 export const loadThree = () => (three ??= import('https://cdn.jsdelivr.net/npm/three@0.186.1/+esm'));
 export function stage(host, build, { fov = 38, distance = 12, pitch = 0.2, yaw = 0, minPitch = -0.5, maxPitch = 1.3, sway = 0.12, turn = true, zoom = false, height = 1, lift = 0 } = {}) {
+  if (!host.hasAttribute('role')) host.setAttribute('role', 'group');
   const st = { yaw, pitch, dist: distance, wake: () => {}, ready: null, height };
   let done;
   st.ready = new Promise((r) => { done = r; });
@@ -156,7 +164,7 @@ export function stage(host, build, { fov = 38, distance = 12, pitch = 0.2, yaw =
     const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 200), ray = new THREE.Raycaster();
     let scene, root, frame, pick, labels, raf = 0, seen = true, last = 0, vyaw = 0, held = false, dirty = true;
     const colour = (v) => { const c = css(v); return new THREE.Color().setRGB(c.r / 255, c.g / 255, c.b / 255, THREE.SRGBColorSpace); };
-    const label = (text, cls = '') => { const el = h('span', { class: `tag3d ${cls}`, 'aria-hidden': 'true' }, text), p = new THREE.Vector3(); host.append(el); const it = { el, p, set(x, y, z) { p.set(x, y, z); return it; }, text(v) { el.textContent = v; return it; } }; labels.push(it); return it; };
+    const label = (text, cls = '') => { const el = h('span', { class: `tag3d ${cls}`, 'aria-hidden': 'true' }, text), p = new THREE.Vector3(); host.append(el); const it = { el, p, set(x, y, z) { p.set(x, y, z); return it; }, text(v) { el.textContent = v; it.w = undefined; return it; } }; labels.push(it); return it; };
     const make = () => {
       labels?.forEach((l) => l.el.remove());
       scene?.traverse((m) => { m.geometry?.dispose(); [m.material].flat().forEach((x) => x?.dispose?.()); });
@@ -182,7 +190,7 @@ export function stage(host, build, { fov = 38, distance = 12, pitch = 0.2, yaw =
       camera.lookAt(st.target || root.position);
       renderer.render(scene, camera);
       const W = host.clientWidth, H = host.clientHeight;
-      for (const l of labels) { v.copy(l.p).applyMatrix4(root.matrixWorld).project(camera); l.el.style.transform = `translate(-50%,-50%) translate(${((v.x + 1) / 2) * W}px,${((1 - v.y) / 2) * H}px)`; l.el.style.opacity = v.z < 1 ? '' : 0; }
+      for (const l of labels) { v.copy(l.p).applyMatrix4(root.matrixWorld).project(camera); l.el.style.transform = `translate(-50%,-50%) translate(${clamp(((v.x + 1) / 2) * W, Math.min(W / 2, (l.w ??= l.el.offsetWidth) / 2), Math.max(W / 2, W - l.w / 2))}px,${((1 - v.y) / 2) * H}px)`; l.el.style.opacity = v.z < 1 ? '' : 0; }
       dirty = false;
       if (!quiet || busy || held || Math.abs(vyaw) > 1e-4) raf = requestAnimationFrame(tick);
     };
@@ -202,7 +210,7 @@ export function stage(host, build, { fov = 38, distance = 12, pitch = 0.2, yaw =
     renderer.domElement.addEventListener('pointerup', up); renderer.domElement.addEventListener('pointercancel', up);
     renderer.domElement.addEventListener('pointerleave', () => { pick?.(null, null, 'leave'); });
     if (zoom) renderer.domElement.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); st.dist = clamp(st.dist * (1 + e.deltaY * 0.002), distance * 0.4, distance * 1.8); wake(); }, { passive: false });
-    host.tabIndex = 0;
+    host.tabIndex = 0; if (!host.hasAttribute('role')) host.setAttribute('role', 'group');
     host.addEventListener('keydown', (e) => { const k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key]; if (!k || e.target !== host) return; e.preventDefault(); st.yaw += k[0]; st.pitch = clamp(st.pitch + k[1], minPitch, maxPitch); wake(); });
     make(); size(); onTheme(make); done(st);
   });
@@ -218,3 +226,9 @@ export function dropFile(zone, input, take) {
   zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('over'); read(e.dataTransfer.files[0]); });
 }
 export function download(name, text, type = 'text/csv') { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+
+// ── keyboard and screen readers: anything that scrolls can be reached, and the floating tools are a place of their own ──
+const reach = () => $$('.scroll, .scroll-x, pre').forEach((el) => { if (!el.hasAttribute('tabindex')) el.tabIndex = 0; if (el.hasAttribute('aria-label') && !el.hasAttribute('role')) el.setAttribute('role', 'group'); });
+const dock = () => { const d = $('.fx-dock'); if (d && !d.closest('aside')) { const a = h('aside', { 'aria-label': 'Page tools' }); d.before(a); a.append(d); } return d; };
+reach(); document.addEventListener('toggle', reach, true);
+if (!dock()) { const o = new MutationObserver(() => { if (dock()) o.disconnect(); }); o.observe(document.body, { childList: true, subtree: true }); setTimeout(() => o.disconnect(), 15000); }
