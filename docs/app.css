@@ -1,0 +1,328 @@
+/* routeplanner: a city seen from the air. Orange is always the fastest route, blue the shortest. */
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.plan-head h2 {
+  margin: 0 !important;
+  font-size: clamp(22px, 2.6vw, 30px);
+  letter-spacing: -0.02em;
+}
+#plan {
+  padding: 26px;
+}
+.map {
+  position: relative;
+  margin: 0 -26px;
+}
+#city {
+  height: min(74vh, 660px);
+  min-height: 440px;
+  background: radial-gradient(70% 80% at 50% 55%, var(--w-bg-2), transparent 90%);
+}
+.map-tip {
+  position: absolute;
+  left: 26px;
+  top: 12px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 4px;
+  background: var(--w-ink);
+  color: var(--w-bg);
+  font-size: 14px;
+  pointer-events: none;
+  max-width: calc(100% - 52px);
+}
+.map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 26px 0;
+}
+.map-tools button {
+  padding: 9px 14px;
+  font-size: 14px;
+  background: var(--w-panel);
+}
+.answer {
+  font: 400 clamp(22px, 2.9vw, 34px)/1.25 var(--fx-display, var(--font));
+  letter-spacing: -0.025em;
+  margin: 24px 0 18px;
+  max-width: 26em;
+  text-wrap: balance;
+}
+.answer.small {
+  font-size: clamp(18px, 1.9vw, 22px);
+  line-height: 1.4;
+  margin: 20px 0 0;
+  letter-spacing: -0.012em;
+  min-height: 1.4em;
+}
+.two-routes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.route.route {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  justify-content: start;
+  justify-items: start;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 16px 20px;
+  text-align: left;
+  background: var(--w-panel);
+  border: 1px solid var(--w-line);
+  border-top: 5px solid var(--c);
+  border-radius: 4px;
+  box-shadow: none;
+  font-weight: 450;
+  white-space: normal;
+}
+.route.route[aria-pressed='true'] {
+  border-color: var(--w-ink);
+  border-top-color: var(--c);
+}
+.r-name {
+  grid-column: 1 / -1;
+  font-size: 14.5px;
+  color: var(--w-dim);
+}
+.r-name i {
+  display: none;
+}
+.route b {
+  font: 600 clamp(26px, 3vw, 36px)/1.1 var(--fx-display, var(--font));
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.r-km {
+  font-size: 18px;
+}
+.r-way {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--w-dim);
+}
+.steps-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 44px;
+}
+.card h3 {
+  font-size: 17px;
+  margin: 28px 0 8px;
+  font-weight: 650;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 330px;
+  overflow: auto;
+}
+.steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--w-line-soft);
+  font-size: 15px;
+}
+.steps em {
+  font-style: normal;
+  color: var(--w-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.steps b {
+  font-weight: 650;
+}
+.by-street {
+  display: grid;
+  gap: 14px;
+}
+.by-street .field > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.by-street select {
+  padding: 9px 10px;
+  font-size: 14.5px;
+}
+.fine {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--w-dim);
+  max-width: 62ch;
+  margin: 12px 0;
+}
+.tag3d.pin {
+  background: var(--w-ink);
+  color: var(--w-bg);
+  padding: 4px 9px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.tag3d.clock {
+  background: var(--w-panel);
+  border: 1px solid var(--w-line);
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+.tag3d.clock:empty {
+  display: none;
+}
+
+.race-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: end;
+  margin-bottom: 20px;
+}
+.race-tools .grow {
+  flex: 1 1 240px;
+}
+.race-tools .primary {
+  min-width: 150px;
+  padding: 12px 20px;
+}
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.lanes figure {
+  margin: 0;
+}
+.lanes figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--w-dim);
+}
+.lanes strong {
+  font-size: 17px;
+  color: var(--w-ink);
+  font-weight: 600;
+}
+.lanes figcaption b {
+  color: var(--w-ink);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+}
+.lanes canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--w-bg-2);
+  border-radius: 4px;
+}
+.lanes figure > span {
+  display: block;
+  margin-top: 8px;
+  font-size: 14.5px;
+}
+.greed,
+.trap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 48px;
+  align-items: center;
+}
+.greed .lead,
+.trap .lead {
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--w-dim);
+  margin: 0 0 22px;
+}
+.trap-steps {
+  padding-left: 22px;
+  margin: 18px 0;
+  min-height: 176px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.trap-steps li {
+  margin-bottom: 7px;
+}
+.trap-steps b {
+  font-weight: 600;
+}
+.go {
+  display: flex;
+  gap: 8px;
+}
+#trapMap svg {
+  width: 100%;
+  display: block;
+}
+#trapMap text {
+  font: 500 13px/1 var(--font);
+  fill: var(--w-dim);
+}
+#trapMap .nm {
+  font: 600 19px/1 var(--font);
+}
+#trapMap .km {
+  fill: var(--w-ink);
+  font-size: 14px;
+}
+@media (max-width: 860px) {
+  .trap-steps {
+    min-height: 0;
+  }
+  #plan {
+    padding: 22px 16px;
+  }
+  .map {
+    margin: 0 -16px;
+  }
+  .map-tip {
+    left: 12px;
+    top: 8px;
+    font-size: 13px;
+  }
+  .map-tools {
+    padding: 10px 16px 0;
+  }
+  #city {
+    height: 64vh;
+    min-height: 420px;
+  }
+  .steps-wrap,
+  .greed,
+  .trap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .two-routes {
+    gap: 10px;
+  }
+  .route.route {
+    padding: 12px;
+    grid-template-columns: 1fr;
+  }
+  .r-way {
+    font-size: 13px;
+  }
+  .lanes {
+    gap: 26px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lanes figure {
+    max-width: 420px;
+  }
+}
